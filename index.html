@@ -268,8 +268,8 @@ async function load(){
   loading=true;
   try{
     const [m,w]=await Promise.all([
-      db.from("spends").select("*").eq("month",month),
-      db.from("spends").select("*").gte("day",weekStart).lte("day",weekEnd)
+      db.from("spendlog_spends").select("*").eq("month",month),
+      db.from("spendlog_spends").select("*").gte("day",weekStart).lte("day",weekEnd)
     ]);
     if(m.error||w.error)throw m.error||w.error;
     rows=m.data;weekRows=w.data;
@@ -279,10 +279,10 @@ async function load(){
   finally{loading=false;if(again){again=false;load()}}
 }
 const api={
-  add:async r=>{const {error}=await db.from("spends").insert(r);if(error)throw error;load()},
-  del:async id=>{const {error}=await db.from("spends").delete().eq("id",id);if(error)throw error;load()},
-  restore:async (id,b)=>{const {error}=await db.from("spends").insert(Object.assign({id},b));if(error)throw error;load()},
-  saveBudget:async b=>{const {error}=await db.from("settings").upsert({key:"budget",value:{b}});if(error)throw error;applyBudget({b})}
+  add:async r=>{const {error}=await db.from("spendlog_spends").insert(r);if(error)throw error;load()},
+  del:async id=>{const {error}=await db.from("spendlog_spends").delete().eq("id",id);if(error)throw error;load()},
+  restore:async (id,b)=>{const {error}=await db.from("spendlog_spends").insert(Object.assign({id},b));if(error)throw error;load()},
+  saveBudget:async b=>{const {error}=await db.from("spendlog_settings").upsert({key:"budget",value:{b}});if(error)throw error;applyBudget({b})}
 };
 function applyBudget(v){const b=(v||{}).b||{};CATS.forEach(c=>{if(typeof b[c[0]]==="number")bud[c[0]]=b[c[0]]});budForm();render()}
 
@@ -333,11 +333,11 @@ const CFG=window.SPEND_CONFIG||{};
 function unlock(){document.body.classList.remove("locked");$("amt").focus()}
 async function start(){
   $("save").disabled=false;
-  const st=await db.from("settings").select("value").eq("key","budget").maybeSingle();
+  const st=await db.from("spendlog_settings").select("value").eq("key","budget").maybeSingle();
   if(st.data)applyBudget(st.data.value);
   await load();
-  db.channel("spends-live").on("postgres_changes",{event:"*",schema:"public",table:"spends"},()=>load())
-    .on("postgres_changes",{event:"*",schema:"public",table:"settings"},p=>{if(p.new&&p.new.key==="budget")applyBudget(p.new.value)}).subscribe();
+  db.channel("spendlog-live").on("postgres_changes",{event:"*",schema:"public",table:"spendlog_spends"},()=>load())
+    .on("postgres_changes",{event:"*",schema:"public",table:"spendlog_settings"},p=>{if(p.new&&p.new.key==="budget")applyBudget(p.new.value)}).subscribe();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
 $("relock").addEventListener("click",async()=>{if(db){await db.auth.signOut();document.body.classList.add("locked");$("pin").value="";$("pin").focus()}});
