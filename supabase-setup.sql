@@ -33,14 +33,14 @@ alter table public.spendlog_settings enable row level security;
 drop policy if exists "spendlog shared login only" on public.spendlog_spends;
 create policy "spendlog shared login only" on public.spendlog_spends
   for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'ourlog@example.com')
-  with check ((auth.jwt() ->> 'email') = 'ourlog@example.com');
+  using (lower(auth.jwt() ->> 'email') = lower('ourlog@example.com'))
+  with check (lower(auth.jwt() ->> 'email') = lower('ourlog@example.com'));
 
 drop policy if exists "spendlog shared login only" on public.spendlog_settings;
 create policy "spendlog shared login only" on public.spendlog_settings
   for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'ourlog@example.com')
-  with check ((auth.jwt() ->> 'email') = 'ourlog@example.com');
+  using (lower(auth.jwt() ->> 'email') = lower('ourlog@example.com'))
+  with check (lower(auth.jwt() ->> 'email') = lower('ourlog@example.com'));
 
 -- Live updates between your two phones.
 alter publication supabase_realtime add table public.spendlog_spends, public.spendlog_settings;
