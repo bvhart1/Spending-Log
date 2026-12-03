@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Spending Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* green palette at Ben's request
+   VOICE: plain, exact, a household ledger that answers "how did we do today?"
+   IDEA: an engineering datasheet for money: a title strip, then dense, aligned panels
+   PICTURE: the working entry form and today's report side by side, budget meters below
+   COLOUR and TYPE: cobalt strip, white, black, pale cobalt zones; Space Grotesk figures, Inter text
+   LAYOUT: two columns over 860px, stacked on phones with the form first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130c);--ink:light-dark(#0a120d,#ecf6ef);--mut:light-dark(#46594d,#a2bfac);--zone:light-dark(#eaf6ee,#0f2318);--line:light-dark(#c9e4d2,#1f4430);--co:#0e7a3e;--co2:light-dark(#0e7a3e,#5fd394);--over:light-dark(#b42318,#ff8a80);--ok:light-dark(#0a7a3d,#6fdc9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:var(--co);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.strip h1{margin:0;font-size:22px;font-weight:600}
+.strip span{font-size:14px;opacity:.9}
+main{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 48px;display:grid;gap:20px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:18px}
+h2{font-size:19px;font-weight:600;margin:0 0 12px;line-height:1.15}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 6px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=date],input[type=number]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.amt{display:flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding-left:12px}
+.amt b{font:600 28px "Space Grotesk";color:var(--mut)}
+.sofar{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--co);border-radius:4px}
+.sofar span{font-size:14px;color:var(--mut)}.sofar b{font:600 26px "Space Grotesk";color:var(--co2);white-space:nowrap}
+.amt input{border:0;font:600 34px "Space Grotesk";min-height:60px;background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.go{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:4px;background:var(--co);color:#fff;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.msg{font-size:14px;color:var(--mut);min-height:21px;margin-top:8px}
+.nav{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.nav input{flex:1}
+.sq{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer}
+.fig{font-size:clamp(40px,7vw,60px);font-weight:600;line-height:1;margin:6px 0 4px;white-space:nowrap}
+.sub{color:var(--mut);font-size:15px}
+.bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.track{height:12px;background:var(--bg);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--co2)}
+.track i.over{background:var(--over)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{min-height:44px;padding:8px 14px;border:1px solid var(--co2);color:var(--co2);background:transparent;border-radius:4px;cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:150px;margin-top:10px;font:14px/1.5 Inter;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:6px}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}.bars li{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+.kpi b{display:block;font:600 28px "Space Grotesk";white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right}
+.del{min-width:44px;min-height:36px;border:1px solid var(--line);background:transparent;border-radius:4px;cursor:pointer;color:var(--mut)}
+.empty{color:var(--mut);padding:10px 0}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;display:none;gap:12px;align-items:center;font-size:15px;z-index:5}
+.toast button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:4px;min-height:36px;padding:4px 10px;cursor:pointer}
+body.locked main{visibility:hidden}
+#lock{position:fixed;inset:56px 0 0 0;display:none;place-items:center;padding:20px;z-index:4;background:var(--bg)}
+body.locked #lock{display:grid}
+#lock .panel{width:min(360px,100%);text-align:center}
+#pin{font:600 34px "Space Grotesk";letter-spacing:.4em;text-align:center;min-height:60px}
+.lk{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:4px;min-height:36px;padding:4px 10px;cursor:pointer;font-size:14px}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .4s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body class="locked">
+<header class="strip"><h1>Ben &amp; Nat · Spending log</h1><span><span id="conn">Connecting…</span> <button class="lk" id="relock" type="button">Lock</button></span></header>
+<div id="lock"><form class="panel" id="lf"><h2 id="lt">Enter your code</h2><p class="note" id="ld">The 4-digit code you and Nat share. Each phone stays signed in after the first time.</p><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="4-digit code"><button class="go" type="submit" id="lgo">Unlock</button><div class="msg" id="lm" aria-live="polite"></div></form></div>
+<main>
+<section class="top">
+  <form class="panel" id="f" autocomplete="off">
+    <h2>Log a purchase</h2>
+    <label for="amt">Amount</label>
+    <div class="amt"><b>$</b><input id="amt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
+    <div class="sofar" aria-live="polite"><span>Today so far</span><b id="sofar">$0.00</b></div>
+    <div class="sofar" aria-live="polite"><span id="wkL">This week</span><b id="week">$0.00</b></div>
+    <div class="note" id="wkN" style="margin-top:4px"></div>
+    <label>Category</label>
+    <div class="chips" id="cats" role="group" aria-label="Category"></div>
+    <label for="note">Label or note</label>
+    <input id="note" type="text" maxlength="80" placeholder="e.g. Publix, Chick-fil-A, Shell">
+    <label>Card used</label>
+    <div class="chips" id="cards" role="group" aria-label="Card used"></div>
+    <div class="row2">
+      <div><label>Who paid</label><div class="chips" id="who" role="group" aria-label="Who paid"></div></div>
+      <div><label for="day">Date</label><input id="day" type="date"></div>
+    </div>
+    <button class="go" id="save" type="submit" disabled>Add purchase</button>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </form>
+
+  <section class="panel" aria-labelledby="rh">
+    <div class="nav">
+      <button class="sq" id="prev" type="button" aria-label="Previous day">‹</button>
+      <input id="view" type="date" aria-label="Report date">
+      <button class="sq" id="next" type="button" aria-label="Next day">›</button>
+    </div>
+    <h2 id="rh">Daily report</h2>
+    <div class="fig num" id="dayTot" style="text-align:left">$0.00</div>
+    <div class="sub" id="daySub"></div>
+    <ul class="bars" id="dayBars"></ul>
+    <p class="note" id="dayCards"></p>
+    <div class="tools">
+      <button class="btn" id="copy" type="button">Copy report</button>
+    </div>
+    <textarea id="rep" readonly hidden aria-label="Report text"></textarea>
+  </section>
+</section>
+
+<section class="panel" aria-labelledby="mh">
+  <h2 id="mh">This month vs. budget</h2>
+  <div class="kpis">
+    <div class="kpi"><b id="kSpent">$0</b><span>spent on budgeted categories</span></div>
+    <div class="kpi"><b id="kLeft">$0</b><span id="kLeftL">left this month</span></div>
+    <div class="kpi"><b id="kDay">$0</b><span id="kDayL">safe to spend per day</span></div>
+  </div>
+  <ul class="bars" id="monBars"></ul>
+  <p class="note" id="planNote"></p>
+  <h2 style="margin-top:22px">By card this month</h2>
+  <ul class="bars" id="cardBars"></ul>
+  <p class="note" id="creditNote"></p>
+</section>
+
+<section class="panel" aria-labelledby="eh">
+  <h2 id="eh">Purchases</h2>
+  <div id="list"></div>
+</section>
+
+<details class="panel">
+  <summary>Monthly budgets</summary>
+  <p class="note">From your Budget 2026 sheet. Change a number and save; it updates for both of you. Leave 0 for categories you don't budget.</p>
+  <div class="grid3" id="budIn"></div>
+  <button class="btn" id="budSave" type="button" style="margin-top:12px">Save budgets</button>
+  <div class="msg" id="budMsg"></div>
+</details>
+</main>
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+{
+const CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
+const NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const PEOPLE=["Ben","Nat"];
+const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["discover","Discover",1],["cash","Cash",0]];
+const CARDN=Object.fromEntries(CARDS.map(c=>[c[0],c[1]]));const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("en-US");
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const nice=s=>parse(s).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+
+const today=ymd(new Date());
+const wk0=(()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d})();
+const weekStart=ymd(wk0),weekEnd=(()=>{const d=new Date(wk0);d.setDate(d.getDate()+6);return ymd(d)})();
+let weekRows=[];
+let cat="groceries",card=store("spend-card")||"publix-debit",who=store("spend-who")||"Ben",viewDay=today,month=today.slice(0,7),rows=[],bud=Object.fromEntries(CATS.map(c=>[c[0],c[2]])),db=null,unsub=null,timer=null,lastDel=null;
+
+$("day").value=today;$("view").value=today;
+function chips(){
+  $("cats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${c[0]===cat}">${esc(c[1])}</button>`).join("");
+  $("cards").innerHTML=CARDS.map(c=>`<button type="button" class="chip" data-k="${c[0]}" aria-pressed="${c[0]===card}">${esc(c[1])}${c[2]?" ·&nbsp;credit":""}</button>`).join("");
+  $("who").innerHTML=PEOPLE.map(p=>`<button type="button" class="chip" data-w="${p}" aria-pressed="${p===who}">${p}</button>`).join("");
+}
+chips();
+$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;chips()}});
+$("cards").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){card=b.dataset.k;store("spend-card",card);chips()}});
+$("who").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){who=b.dataset.w;store("spend-who",who);chips()}});
+
+function setDay(d){viewDay=d;$("view").value=d;const m=d.slice(0,7);if(m!==month){month=m;subscribe()}render()}
+$("view").addEventListener("change",e=>{if(e.target.value)setDay(e.target.value)});
+$("prev").addEventListener("click",()=>{const d=parse(viewDay);d.setDate(d.getDate()-1);setDay(ymd(d))});
+$("next").addEventListener("click",()=>{const d=parse(viewDay);d.setDate(d.getDate()+1);setDay(ymd(d))});
+
+function budgeted(){return CATS.filter(c=>(+bud[c[0]]||0)>0)}
+
+function render(){
+  const day=rows.filter(r=>r.day===viewDay).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const tot=day.reduce((s,r)=>s+(+r.amt||0),0);
+  const byWho=PEOPLE.map(p=>[p,day.filter(r=>r.who===p).reduce((s,r)=>s+(+r.amt||0),0)]);
+  const byCat={};day.forEach(r=>byCat[r.cat]=(byCat[r.cat]||0)+(+r.amt||0));
+  const catList=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const byCard={};day.forEach(r=>{const k=r.card||"unknown";byCard[k]=(byCard[k]||0)+(+r.amt||0)});
+  const cardList=Object.entries(byCard).sort((a,b)=>b[1]-a[1]);
+  const dayCredit=day.filter(r=>CREDIT.has(r.card)).reduce((s,r)=>s+(+r.amt||0),0);
+  const mx=Math.max(1,...catList.map(x=>x[1]));
+  const tTot=rows.filter(r=>r.day===today).reduce((s,r)=>s+(+r.amt||0),0);
+  const wTot=weekRows.reduce((s,r)=>s+(+r.amt||0),0);
+  const wBud=budgeted().reduce((s,c)=>s+(+bud[c[0]]),0)*12/52;
+  const wBudSpent=weekRows.filter(r=>(+bud[r.cat]||0)>0).reduce((s,r)=>s+(+r.amt||0),0);
+  $("week").textContent=money(wTot);
+  $("wkL").textContent=`This week (${nice(weekStart).replace(/^\w+, /,"")} – ${nice(weekEnd).replace(/^\w+, /,"")})`;
+  $("wkN").textContent=wBud>0?`${money0(wBudSpent)} of about ${money0(wBud)} weekly share of your budgeted categories${wBudSpent>wBud?" · over":` · ${money0(wBud-wBudSpent)} left`}`:"";
+  $("sofar").textContent=month===today.slice(0,7)?money(tTot):"—";
+  $("rh").textContent=(viewDay===today?"Today · ":"")+nice(viewDay);
+  $("dayTot").textContent=money(tot);
+  $("daySub").textContent=day.length?`${day.length} purchase${day.length>1?"s":""} · `+byWho.map(([p,v])=>`${p} ${money(v)}`).join(" · "):"No purchases logged for this day.";
+  $("dayCards").textContent=cardList.length?"By card: "+cardList.map(([k,v])=>`${CARDN[k]||"Not set"} ${money(v)}`).join(" · ")+(dayCredit>0?` · ${money(dayCredit)} went on credit cards`:""):"";
+  $("dayBars").innerHTML=catList.map(([k,v])=>`<li><span>${esc(NAME[k]||k)}</span><span class="track"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="num">${money(v)}</span></li>`).join("");
+
+  const mRows=rows.filter(r=>r.month===month);
+  const spent={};mRows.forEach(r=>spent[r.cat]=(spent[r.cat]||0)+(+r.amt||0));
+  const bc=budgeted();
+  const budTot=bc.reduce((s,c)=>s+(+bud[c[0]]),0);
+  const budSpent=bc.reduce((s,c)=>s+(spent[c[0]]||0),0);
+  const left=budTot-budSpent;
+  const [y,m]=month.split("-").map(Number);const dim=new Date(y,m,0).getDate();
+  const isNow=month===today.slice(0,7);
+  const daysLeft=isNow?dim-Number(today.slice(8))+1:0;
+  $("mh").textContent=parse(month+"-01").toLocaleDateString("en-US",{month:"long",year:"numeric"})+" vs. budget";
+  $("kSpent").textContent=money0(budSpent)+" of "+money0(budTot);
+  $("kLeft").textContent=money0(left);$("kLeft").style.color=left<0?"var(--over)":"";
+  $("kLeftL").textContent=left<0?"over budget this month":"left this month";
+  $("kDay").textContent=isNow?money0(Math.max(0,left)/Math.max(1,daysLeft)):"—";
+  $("kDayL").textContent=isNow?`safe to spend per day · ${daysLeft} day${daysLeft>1?"s":""} left`:"safe to spend per day (current month only)";
+  const show=CATS.filter(c=>(+bud[c[0]]||0)>0||spent[c[0]]);
+  $("monBars").innerHTML=show.map(c=>{const b=+bud[c[0]]||0,s=spent[c[0]]||0,p=b?Math.min(100,s/b*100):100,ov=b?s>b:s>0;
+    const lab=b?(ov?`${money0(s-b)} over`:`${money0(b-s)} left`):"not budgeted";
+    return `<li><span>${esc(c[1])}</span><span class="track"><i class="${ov?"over":""}" style="width:${p.toFixed(1)}%"></i></span><span class="num">${money0(s)} / ${b?money0(b):"—"} · ${lab}</span></li>`}).join("")||`<li class="empty">Nothing logged this month yet.</li>`;
+  const mCard={};mRows.forEach(r=>{const k=r.card||"unknown";mCard[k]=(mCard[k]||0)+(+r.amt||0)});
+  const mCredit=mRows.filter(r=>CREDIT.has(r.card)).reduce((s,r)=>s+(+r.amt||0),0);
+  $("cardBars").innerHTML=CARDS.filter(c=>mCard[c[0]]).map(c=>`<li><span>${esc(c[1])}</span><span class="track"><i class="${c[2]?"over":""}" style="width:${(mCard[c[0]]/Math.max(1,...Object.values(mCard))*100).toFixed(1)}%"></i></span><span class="num">${money0(mCard[c[0]])}${c[2]?" · credit":""}</span></li>`).join("")||`<li class="empty">No card data this month yet.</li>`;
+  $("creditNote").textContent=mCredit>0?`${money0(mCredit)} went on credit cards this month. Publix Visa and Apple Card are on the payoff plan, so new charges push their payoff dates back unless you pay them off right away. Discover isn't in the plan yet.`:"No credit card spending this month. That keeps the payoff plan on schedule.";
+  const unb=show.filter(c=>!(+bud[c[0]]>0)).reduce((s,c)=>s+(spent[c[0]]||0),0);
+  $("planNote").textContent=(left<0?`You're ${money0(-left)} over the variable budget. That comes out of the $878 a month planned for the emergency fund and debt payoff.`:`Staying inside these limits keeps the full $878 a month going to the emergency fund and debt payoff.`)+(unb>0?` Also ${money0(unb)} on categories with no budget line.`:"");
+
+  $("eh").textContent="Purchases · "+nice(viewDay);
+  $("list").innerHTML=day.length?`<table class="stack"><thead><tr><th>Time</th><th>Category</th><th>Label</th><th>Card</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody>`+day.map(r=>`<tr><td>${r.ts?new Date(r.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}</td><td>${esc(NAME[r.cat]||r.cat)}</td><td>${esc(r.note||"")}</td><td>${esc(CARDN[r.card]||"")}</td><td>${esc(r.who||"")}</td><td class="num">${money(+r.amt||0)}</td><td><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Delete">✕</button></td></tr>`).join("")+`</tbody></table>`:`<div class="empty">Nothing logged for ${esc(nice(viewDay))}.</div>`;
+
+  $("rep").value=[`Spending report · ${nice(viewDay)}`,`Total: ${money(tot)} (`+byWho.map(([p,v])=>`${p} ${money(v)}`).join(", ")+")",...catList.map(([k,v])=>`- ${NAME[k]||k}: ${money(v)}`),...day.map(r=>`  · ${money(+r.amt||0)} ${NAME[r.cat]||r.cat}${r.note?" – "+r.note:""} (${r.who}${r.card?", "+(CARDN[r.card]||""):""})`),...(cardList.length?["By card: "+cardList.map(([k,v])=>`${CARDN[k]||"Not set"} ${money(v)}`).join(", ")]:[]),`Month so far: ${money0(budSpent)} of ${money0(budTot)} budget, ${left<0?money0(-left)+" over":money0(left)+" left"}${isNow?`, about ${money0(Math.max(0,left)/Math.max(1,daysLeft))}/day for ${daysLeft} days`:""}.`].join("\n");
+}
+
+function budForm(){
+  $("budIn").innerHTML=CATS.map(c=>`<div><label for="b-${c[0]}">${esc(c[1])}</label><input type="number" id="b-${c[0]}" min="0" step="0.01" inputmode="decimal" value="${+bud[c[0]]||0}"></div>`).join("");
+}
+budForm();
+
+function toast(t,undo){$("tMsg").textContent=t;$("undo").style.display=undo?"":"none";$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",6000)}
+
+function subscribe(){load()}
+let loading=false,again=false;
+async function load(){
+  if(!db)return;
+  if(loading){again=true;return}
+  loading=true;
+  try{
+    const [m,w]=await Promise.all([
+      db.from("spends").select("*").eq("month",month),
+      db.from("spends").select("*").gte("day",weekStart).lte("day",weekEnd)
+    ]);
+    if(m.error||w.error)throw m.error||w.error;
+    rows=m.data;weekRows=w.data;
+    $("conn").textContent="Synced · shared with both of you";
+    render();
+  }catch(err){$("conn").textContent="Couldn't load purchases. Check your connection."}
+  finally{loading=false;if(again){again=false;load()}}
+}
+const api={
+  add:async r=>{const {error}=await db.from("spends").insert(r);if(error)throw error;load()},
+  del:async id=>{const {error}=await db.from("spends").delete().eq("id",id);if(error)throw error;load()},
+  restore:async (id,b)=>{const {error}=await db.from("spends").insert(Object.assign({id},b));if(error)throw error;load()},
+  saveBudget:async b=>{const {error}=await db.from("settings").upsert({key:"budget",value:{b}});if(error)throw error;applyBudget({b})}
+};
+function applyBudget(v){const b=(v||{}).b||{};CATS.forEach(c=>{if(typeof b[c[0]]==="number")bud[c[0]]=b[c[0]]});budForm();render()}
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const a=Math.round(parseFloat($("amt").value)*100)/100;
+  const d=$("day").value||today;
+  if(!(a>0)){$("msg").textContent="Enter an amount above $0.";$("amt").focus();return}
+  if(!db){$("msg").textContent="Not connected. Unlock the log first.";return}
+  $("save").disabled=true;$("msg").textContent="Saving…";
+  try{
+    await api.add({amt:a,cat,note:$("note").value.trim().slice(0,80),card,who,day:d,month:d.slice(0,7),ts:Date.now()});
+    $("msg").textContent=`Added ${money(a)} · ${NAME[cat]} · ${CARDN[card]}${d!==today?" on "+nice(d):""}.`;
+    $("amt").value="";$("note").value="";$("amt").focus();
+    if(d!==viewDay)setDay(d);
+  }catch(err){
+    $("msg").textContent="Couldn't save. Check your connection and try again.";
+  }finally{$("save").disabled=false}
+});
+
+$("list").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-del]");if(!b||!db)return;
+  const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
+  b.disabled=true;
+  try{const {id,...body}=r;lastDel={id,body};await api.del(id);toast(`Deleted ${money(+r.amt||0)} ${NAME[r.cat]||""}`,true)}
+  catch(err){b.disabled=false;toast("Couldn't delete that one.")}
+});
+$("undo").addEventListener("click",async()=>{
+  if(!lastDel||!db)return;const x=lastDel;lastDel=null;
+  try{await api.restore(x.id,x.body);toast("Restored.")}catch(err){toast("Couldn't restore.")}
+});
+
+$("copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("rep").value);toast("Report copied. Paste it into a text to Nat or Ben.")}
+  catch(err){$("rep").hidden=false;$("rep").select();toast("Select the text below and copy it.")}
+});
+
+$("budSave").addEventListener("click",async()=>{
+  if(!db){$("budMsg").textContent="Saving isn't available here.";return}
+  const b={};CATS.forEach(c=>{const v=parseFloat($("b-"+c[0]).value);b[c[0]]=v>0?Math.round(v*100)/100:0});
+  $("budSave").disabled=true;
+  try{await api.saveBudget(b);$("budMsg").textContent="Budgets saved."}
+  catch(err){$("budMsg").textContent="Couldn't save budgets."}
+  finally{$("budSave").disabled=false}
+});
+
+const CFG=window.SPEND_CONFIG||{};
+function unlock(){document.body.classList.remove("locked");$("amt").focus()}
+async function start(){
+  $("save").disabled=false;
+  const st=await db.from("settings").select("value").eq("key","budget").maybeSingle();
+  if(st.data)applyBudget(st.data.value);
+  await load();
+  db.channel("spends-live").on("postgres_changes",{event:"*",schema:"public",table:"spends"},()=>load())
+    .on("postgres_changes",{event:"*",schema:"public",table:"settings"},p=>{if(p.new&&p.new.key==="budget")applyBudget(p.new.value)}).subscribe();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+}
+$("relock").addEventListener("click",async()=>{if(db){await db.auth.signOut();document.body.classList.add("locked");$("pin").value="";$("pin").focus()}});
+$("lf").addEventListener("submit",async e=>{
+  e.preventDefault();const p=$("pin").value;
+  if(!/^[0-9]{4}$/.test(p)){$("lm").textContent="Enter 4 digits.";return}
+  if(!db){$("lm").textContent="The log isn't set up yet (see README).";return}
+  $("lgo").disabled=true;$("lm").textContent="Checking…";
+  const {error}=await db.auth.signInWithPassword({email:CFG.sharedEmail,password:(CFG.passwordPrefix||"")+p});
+  $("lgo").disabled=false;
+  if(error){$("lm").textContent=/rate|many/i.test(error.message)?"Too many tries. Wait a few minutes.":"That code isn't right.";$("pin").value="";return}
+  $("lm").textContent="";unlock();start();
+});
+render();
+(async()=>{
+  if(!window.supabase||!CFG.url||!CFG.anonKey){$("conn").textContent="Not set up yet: add your Supabase details to config.js";return}
+  db=window.supabase.createClient(CFG.url,CFG.anonKey);
+  $("conn").textContent="Locked";
+  const {data}=await db.auth.getSession();
+  if(data&&data.session){unlock();start()}else $("pin").focus();
+})();
+}
+</script>
+</body>
+</html>
