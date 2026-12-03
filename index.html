@@ -64,7 +64,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.num,th.num{text-align:right}
-.recent{list-style:none;margin:0;padding:0}.recent li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.recent small{display:block;color:var(--mut);font-size:13px}
+.recent{list-style:none;margin:0;padding:0}.acts{display:flex;gap:6px}.acts .del{min-width:56px}
+.cancel{margin-top:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer;font-weight:600}
+form.editing{outline:3px solid var(--co2);outline-offset:-1px}
+.recent li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.recent small{display:block;color:var(--mut);font-size:13px}
 .del{min-width:64px;min-height:40px;font-size:14px;border:1px solid var(--line);background:transparent;border-radius:4px;cursor:pointer;color:var(--mut)}
 .empty{color:var(--mut);padding:10px 0}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -92,7 +95,7 @@ body.locked #lock{display:grid}
 <main>
 <section class="top">
   <form class="panel" id="f" autocomplete="off">
-    <h2>Log a purchase</h2>
+    <h2 id="fh">Log a purchase</h2>
     <label for="amt">Amount</label>
     <div class="amt"><b>$</b><input id="amt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
     <div class="sofar" aria-live="polite"><span>Today so far</span><b id="sofar">$0.00</b></div>
@@ -109,6 +112,7 @@ body.locked #lock{display:grid}
       <div><label for="day">Date</label><input id="day" type="date"></div>
     </div>
     <button class="go" id="save" type="submit" disabled>Add purchase</button>
+    <button class="cancel" id="cancel" type="button" hidden>Cancel editing</button>
     <div class="msg" id="msg" aria-live="polite"></div>
     <h2 style="margin-top:18px;font-size:16px">Recent purchases</h2>
     <ul class="recent" id="recent"></ul>
@@ -221,7 +225,7 @@ function render(){
   $("sofar").textContent=month===today.slice(0,7)?money(tTot):"—";
   const seen=new Set(),all=[];[...rows,...weekRows].forEach(r=>{if(!seen.has(r.id)){seen.add(r.id);all.push(r)}});
   const rec=all.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6);
-  $("recent").innerHTML=rec.length?rec.map(r=>`<li><span>${esc(NAME[r.cat]||r.cat)}${r.note?" · "+esc(r.note):""}<small>${esc(nice(String(r.day)))} · ${esc(r.who||"")}${r.card?" · "+esc(CARDN[r.card]||""):""}</small></span><span class="num">${money(+r.amt||0)}</span><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></li>`).join(""):`<li class="empty" style="display:block">Nothing logged yet.</li>`;
+  $("recent").innerHTML=rec.length?rec.map(r=>`<li><span>${esc(NAME[r.cat]||r.cat)}${r.note?" · "+esc(r.note):""}<small>${esc(nice(String(r.day)))} · ${esc(r.who||"")}${r.card?" · "+esc(CARDN[r.card]||""):""}</small></span><span class="num">${money(+r.amt||0)}</span><span class="acts"><button class="del" type="button" data-edit="${esc(r.id)}" aria-label="Edit purchase">Edit</button><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></span></li>`).join(""):`<li class="empty" style="display:block">Nothing logged yet.</li>`;
   $("rh").textContent=(viewDay===today?"Today · ":"")+nice(viewDay);
   $("dayTot").textContent=money(tot);
   $("daySub").textContent=day.length?`${day.length} purchase${day.length>1?"s":""} · `+byWho.map(([p,v])=>`${p} ${money(v)}`).join(" · "):"No purchases logged for this day.";
@@ -255,7 +259,7 @@ function render(){
   $("planNote").textContent=(left<0?`You're ${money0(-left)} over the variable budget. That comes out of the $878 a month planned for the emergency fund and debt payoff.`:`Staying inside these limits keeps the full $878 a month going to the emergency fund and debt payoff.`)+(unb>0?` Also ${money0(unb)} on categories with no budget line.`:"");
 
   $("eh").textContent="Purchases · "+nice(viewDay);
-  $("list").innerHTML=day.length?`<table class="stack"><thead><tr><th>Time</th><th>Category</th><th>Label</th><th>Card</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody>`+day.map(r=>`<tr><td>${r.ts?new Date(r.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}</td><td>${esc(NAME[r.cat]||r.cat)}</td><td>${esc(r.note||"")}</td><td>${esc(CARDN[r.card]||"")}</td><td>${esc(r.who||"")}</td><td class="num">${money(+r.amt||0)}</td><td><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></td></tr>`).join("")+`</tbody></table>`:`<div class="empty">Nothing logged for ${esc(nice(viewDay))}.</div>`;
+  $("list").innerHTML=day.length?`<table class="stack"><thead><tr><th>Time</th><th>Category</th><th>Label</th><th>Card</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody>`+day.map(r=>`<tr><td>${r.ts?new Date(r.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}</td><td>${esc(NAME[r.cat]||r.cat)}</td><td>${esc(r.note||"")}</td><td>${esc(CARDN[r.card]||"")}</td><td>${esc(r.who||"")}</td><td class="num">${money(+r.amt||0)}</td><td><span class="acts"><button class="del" type="button" data-edit="${esc(r.id)}" aria-label="Edit purchase">Edit</button><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></span></td></tr>`).join("")+`</tbody></table>`:`<div class="empty">Nothing logged for ${esc(nice(viewDay))}.</div>`;
 
   $("rep").value=[`Spending report · ${nice(viewDay)}`,`Total: ${money(tot)} (`+byWho.map(([p,v])=>`${p} ${money(v)}`).join(", ")+")",...catList.map(([k,v])=>`- ${NAME[k]||k}: ${money(v)}`),...day.map(r=>`  · ${money(+r.amt||0)} ${NAME[r.cat]||r.cat}${r.note?" – "+r.note:""} (${r.who}${r.card?", "+(CARDN[r.card]||""):""})`),...(cardList.length?["By card: "+cardList.map(([k,v])=>`${CARDN[k]||"Not set"} ${money(v)}`).join(", ")]:[]),`Month so far: ${money0(budSpent)} of ${money0(budTot)} budget, ${left<0?money0(-left)+" over":money0(left)+" left"}${isNow?`, about ${money0(Math.max(0,left)/Math.max(1,daysLeft))}/day for ${daysLeft} days`:""}.`].join("\n");
 }
@@ -287,6 +291,7 @@ async function load(){
 }
 const api={
   add:async r=>{const {error}=await db.from("spendlog_spends").insert(r);if(error)throw error;load()},
+  update:async (id,r)=>{const {error}=await db.from("spendlog_spends").update(r).eq("id",id);if(error)throw error;load()},
   del:async id=>{const {error}=await db.from("spendlog_spends").delete().eq("id",id);if(error)throw error;load()},
   restore:async (id,b)=>{const {error}=await db.from("spendlog_spends").insert(Object.assign({id},b));if(error)throw error;load()},
   saveBudget:async b=>{const {error}=await db.from("spendlog_settings").upsert({key:"budget",value:{b}});if(error)throw error;applyBudget({b})}
@@ -301,7 +306,9 @@ $("f").addEventListener("submit",async e=>{
   if(!db){$("msg").textContent="Not connected. Unlock the log first.";return}
   $("save").disabled=true;$("msg").textContent="Saving…";
   try{
-    await api.add({amt:a,cat,note:$("note").value.trim().slice(0,80),card,who,day:d,month:d.slice(0,7),ts:Date.now()});
+    const body={amt:a,cat,note:$("note").value.trim().slice(0,80),card,who,day:d,month:d.slice(0,7),ts:Date.now()};
+    if(editId){delete body.ts;await api.update(editId,body);$("msg").textContent=`Saved changes · ${money(a)} · ${NAME[cat]}.`;endEdit();if(d!==viewDay)setDay(d);return}
+    await api.add(body);
     $("msg").textContent=`Added ${money(a)} · ${NAME[cat]} · ${CARDN[card]}${d!==today?" on "+nice(d):""}.`;
     $("amt").value="";$("note").value="";$("amt").focus();
     if(d!==viewDay)setDay(d);
@@ -310,7 +317,18 @@ $("f").addEventListener("submit",async e=>{
   }finally{$("save").disabled=false}
 });
 
+let editId=null;
+function startEdit(r){
+  editId=r.id;$("amt").value=(+r.amt||0).toFixed(2);$("note").value=r.note||"";$("day").value=String(r.day);
+  if(r.cat)cat=r.cat;if(r.card)card=r.card;if(r.who)who=r.who;chips();
+  $("fh").textContent="Edit purchase";$("save").textContent="Save changes";$("cancel").hidden=false;$("f").classList.add("editing");
+  $("msg").textContent="";$("f").scrollIntoView({behavior:"smooth",block:"start"});$("amt").focus();
+}
+function endEdit(){editId=null;$("fh").textContent="Log a purchase";$("save").textContent="Add purchase";$("cancel").hidden=true;$("f").classList.remove("editing");$("amt").value="";$("note").value="";$("day").value=today}
+$("cancel").addEventListener("click",()=>{endEdit();$("msg").textContent="Edit cancelled."});
 async function onDel(e){
+  const ed=e.target.closest("[data-edit]");
+  if(ed){const r=rows.find(x=>x.id===ed.dataset.edit)||weekRows.find(x=>x.id===ed.dataset.edit);if(r)startEdit(r);return}
   const b=e.target.closest("[data-del]");if(!b||!db)return;
   const r=rows.find(x=>x.id===b.dataset.del)||weekRows.find(x=>x.id===b.dataset.del);if(!r)return;
   b.disabled=true;
