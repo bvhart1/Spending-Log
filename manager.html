@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spending Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* green palette, matches the spending log
+   VOICE: a household ledger for the person who pays the bills
+   IDEA: a month-end close sheet: bills to tick off, then the month's numbers
+   PICTURE: the bill checklist split by paycheck, with a progress meter on top
+   LAYOUT: checklist left, status right over 900px; stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130c);--ink:light-dark(#0a120d,#ecf6ef);--mut:light-dark(#46594d,#a2bfac);--zone:light-dark(#eaf6ee,#0f2318);--line:light-dark(#c9e4d2,#1f4430);--co:#0e7a3e;--co2:light-dark(#0e7a3e,#5fd394);--over:light-dark(#b42318,#ff8a80);--warn:light-dark(#9a5b00,#ffc566)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:var(--co);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.strip h1{margin:0;font-size:22px;font-weight:600}
+.strip a,.lk{color:#fff;font-size:14px}
+.lk{background:transparent;border:1px solid rgba(255,255,255,.7);border-radius:4px;min-height:36px;padding:4px 10px;cursor:pointer}
+main{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 48px;display:grid;gap:20px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:18px}
+h2{font-size:19px;font-weight:600;margin:0 0 10px;line-height:1.15}
+h3{font-size:14px;color:var(--mut);margin:16px 0 6px;font-weight:600}
+.nav{display:flex;gap:8px;align-items:center}
+.sq{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:18px}
+.nav b{font:600 20px "Space Grotesk";flex:1;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.kpi b{display:block;font:600 clamp(22px,4vw,30px) "Space Grotesk";white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.meter{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin:8px 0 2px}
+.meter i{display:block;height:100%;background:var(--co2)}
+.bills{list-style:none;margin:0;padding:0}
+.bills li{display:grid;grid-template-columns:auto minmax(0,1fr) 7.5em auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bills input[type=checkbox]{width:24px;height:24px;accent-color:var(--co)}
+.bills label{cursor:pointer}
+.bills small{display:block;color:var(--mut);font-size:13px}
+.bills li.done label{color:var(--mut);text-decoration:line-through}
+.bills li.late small{color:var(--warn);font-weight:600}
+.bills input[type=number]{width:100%;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font-size:16px;text-align:right}
+.x{min-width:40px;min-height:40px;border:1px solid var(--line);background:transparent;border-radius:4px;color:var(--mut);cursor:pointer}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 7em 7em auto;gap:8px;margin-top:12px}
+.add input,.add select{min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font-size:16px}
+@media(max-width:520px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bills li{grid-template-columns:auto minmax(0,1fr) 6.5em}.bills .x{display:none}}
+.btn{min-height:44px;padding:8px 14px;border:0;background:var(--co);color:#fff;border-radius:4px;cursor:pointer;font-weight:600}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.track{height:12px;background:var(--bg);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--co2)}
+.track i.over{background:var(--over)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.days{display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:8px;border-bottom:1px solid var(--line)}
+.days div{flex:1;background:var(--co2);opacity:.85;border-radius:2px 2px 0 0;min-height:1px}
+.days div.t{opacity:1;outline:2px solid var(--ink)}
+.dl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.warn{color:var(--over);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+body.locked main{visibility:hidden}
+#lock{position:fixed;inset:56px 0 0 0;display:none;place-items:center;padding:20px;z-index:4;background:var(--bg)}
+body.locked #lock{display:grid}
+#lock .panel{width:min(360px,100%);text-align:center;overflow:hidden}
+#pin{display:block;width:100%;font:600 30px "Space Grotesk";letter-spacing:.25em;text-align:center;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.go{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:4px;background:var(--co);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.msg{font-size:14px;color:var(--mut);min-height:21px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;display:none;font-size:15px;z-index:5}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body class="locked">
+<header class="strip"><h1>Spending Manager</h1><span><a href="./">← Spending log</a> &nbsp;<span id="conn">Connecting…</span> <button class="lk" id="relock" type="button">Lock</button></span></header>
+<div id="lock"><form class="panel" id="lf"><h2>Enter your code</h2><p class="note">The same 4-digit code as the spending log.</p><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4-digit code"><button class="go" type="submit" id="lgo">Unlock</button><div class="msg" id="lm" aria-live="polite"></div></form></div>
+<main>
+  <div class="nav"><button class="sq" id="prev" type="button" aria-label="Previous month">‹</button><b id="mname"></b><button class="sq" id="next" type="button" aria-label="Next month">›</button></div>
+  <section class="kpis">
+    <div class="kpi"><b id="kPaid">$0</b><span id="kPaidL">bills paid</span><div class="meter"><i id="kPaidM" style="width:0"></i></div></div>
+    <div class="kpi"><b id="kDue">$0</b><span id="kDueL">left to pay</span></div>
+    <div class="kpi"><b id="kVar">$0</b><span id="kVarL">variable spending</span></div>
+    <div class="kpi"><b id="kCred">$0</b><span>new credit card charges</span></div>
+  </section>
+  <div class="cols">
+    <section class="panel">
+      <h2>Monthly bills</h2>
+      <p class="note" style="margin-top:0">Tick each one off as it's paid. Change the amount if a bill came in different. Amounts and paycheck groups come from your Budget 2026 sheet. The student loan comes from its debt list, and the emergency fund transfer from the payoff plan.</p>
+      <h3>1st – 14th paycheck</h3><ul class="bills" id="b1"></ul>
+      <h3>15th – end of month paycheck</h3><ul class="bills" id="b2"></ul>
+      <h3>Add a bill</h3>
+      <form class="add" id="addf"><input id="an" placeholder="Bill name" maxlength="40" required aria-label="Bill name"><input id="aa" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Amount" required aria-label="Amount"><select id="ah" aria-label="Paycheck"><option value="1">1st–14th</option><option value="2">15th–end</option></select><button class="btn" type="submit">Add</button></form>
+    </section>
+    <section class="panel">
+      <h2>Spending status</h2>
+      <ul class="bars" id="cats"></ul>
+      <p class="note" id="varNote"></p>
+      <h3>Spending by day</h3>
+      <div class="days" id="days" role="img" aria-label="Spending by day this month"></div>
+      <div class="dl"><span>1st</span><span id="dlEnd"></span></div>
+      <h3>By card</h3><ul class="bars" id="cards"></ul>
+      <h3>By person</h3><ul class="bars" id="people"></ul>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("en-US");
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=ymd(new Date());
+const CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
+const NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["discover","Discover",1],["cash","Cash",0]];
+const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
+const DEFAULT_BILLS=[
+ {id:"mort1",n:"Mortgage (half)",a:1920.73,h:1},{id:"day1",n:"Daycare (half)",a:680,h:1},{id:"publix",n:"Publix Visa",a:241,h:1},{id:"apple",n:"Apple Card",a:296,h:1},{id:"carins",n:"Car insurance",a:245.49,h:1},{id:"util",n:"Utilities",a:400,h:1},{id:"subs1",n:"Subscriptions",a:43,h:1},
+ {id:"mort2",n:"Mortgage (half)",a:1920.73,h:2},{id:"day2",n:"Daycare (half)",a:680,h:2},{id:"natcar",n:"Nat's car",a:522.38,h:2},{id:"irs",n:"IRS payment",a:135,h:2},{id:"life",n:"Life insurance",a:150.17,h:2},{id:"medical",n:"Medical",a:227,h:2},{id:"student",n:"Student loan (from debt list)",a:198.78,h:2},{id:"subs2",n:"Subscriptions",a:34.98,h:2},{id:"ef",n:"Emergency fund transfer (payoff plan)",a:1057,h:2}
+];
+let db=null,month=today.slice(0,7),bills=DEFAULT_BILLS.map(b=>Object.assign({},b)),paid={},rows=[],bud=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
+const CFG=window.SPEND_CONFIG||{};
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",3500)}
+function shift(n){const [y,m]=month.split("-").map(Number);const d=new Date(y,m-1+n,1);month=ymd(d).slice(0,7);load()}
+$("prev").addEventListener("click",()=>shift(-1));$("next").addEventListener("click",()=>shift(1));
+
+function render(){
+  const [y,m]=month.split("-").map(Number);const dim=new Date(y,m,0).getDate();
+  $("mname").textContent=new Date(y,m-1,1).toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  const isNow=month===today.slice(0,7),dayNum=Number(today.slice(8)),past=month<today.slice(0,7);
+  // bills
+  const amtOf=b=>paid[b.id]&&typeof paid[b.id].a==="number"?paid[b.id].a:b.a;
+  const li=b=>{const p=!!paid[b.id],late=!p&&(past||(isNow&&((b.h===1&&dayNum>14))));
+    return `<li class="${p?"done":""} ${late?"late":""}"><input type="checkbox" id="c-${esc(b.id)}" data-chk="${esc(b.id)}" ${p?"checked":""}><label for="c-${esc(b.id)}">${esc(b.n)}<small>${p?"Paid"+(paid[b.id].d?" "+esc(new Date(paid[b.id].d+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})):""):late?"Not paid yet · was due by the "+(b.h===1?"14th":"end of the month"):b.h===1?"Due by the 14th":"Due by month end"}</small></label><input type="number" step="0.01" min="0" inputmode="decimal" value="${amtOf(b).toFixed(2)}" data-amt="${esc(b.id)}" aria-label="Amount for ${esc(b.n)}"><button class="x" type="button" data-rm="${esc(b.id)}" aria-label="Remove ${esc(b.n)} from the list">✕</button></li>`};
+  $("b1").innerHTML=bills.filter(b=>b.h===1).map(li).join("")||`<li class="note">No bills here.</li>`;
+  $("b2").innerHTML=bills.filter(b=>b.h===2).map(li).join("")||`<li class="note">No bills here.</li>`;
+  const tot=bills.reduce((s,b)=>s+amtOf(b),0),pd=bills.filter(b=>paid[b.id]).reduce((s,b)=>s+amtOf(b),0);
+  const nPaid=bills.filter(b=>paid[b.id]).length;
+  $("kPaid").textContent=money0(pd);$("kPaidL").textContent=`bills paid · ${nPaid} of ${bills.length}`;$("kPaidM").style.width=(tot?pd/tot*100:0).toFixed(1)+"%";
+  $("kDue").textContent=money0(tot-pd);
+  const lateN=bills.filter(b=>!paid[b.id]&&(past||(isNow&&b.h===1&&dayNum>14))).length;
+  $("kDueL").innerHTML=lateN?`left to pay · <span class="warn">${lateN} past due</span>`:"left to pay";
+  // spending
+  const spent={};rows.forEach(r=>spent[r.cat]=(spent[r.cat]||0)+(+r.amt||0));
+  const bc=CATS.filter(c=>(+bud[c[0]]||0)>0),bTot=bc.reduce((s,c)=>s+(+bud[c[0]]),0),bSp=bc.reduce((s,c)=>s+(spent[c[0]]||0),0);
+  const allSp=rows.reduce((s,r)=>s+(+r.amt||0),0);
+  $("kVar").textContent=money0(bSp)+" / "+money0(bTot);
+  $("kVarL").innerHTML=bSp>bTot?`<span class="warn">${money0(bSp-bTot)} over budget</span>`:`variable spending · ${money0(bTot-bSp)} left`;
+  const cred=rows.filter(r=>CREDIT.has(r.card)).reduce((s,r)=>s+(+r.amt||0),0);
+  $("kCred").textContent=money0(cred);$("kCred").style.color=cred>0?"var(--over)":"";
+  const show=CATS.filter(c=>(+bud[c[0]]||0)>0||spent[c[0]]);
+  $("cats").innerHTML=show.map(c=>{const b=+bud[c[0]]||0,s=spent[c[0]]||0,ov=b?s>b:s>0;return `<li><span>${esc(c[1])}</span><span class="track"><i class="${ov?"over":""}" style="width:${(b?Math.min(100,s/b*100):100).toFixed(1)}%"></i></span><span class="num">${money0(s)} / ${b?money0(b):"—"}</span></li>`}).join("")||`<li class="note">Nothing logged this month.</li>`;
+  const daysLeft=isNow?dim-dayNum+1:0;
+  $("varNote").textContent=`${money0(allSp)} logged in total this month.`+(isNow&&bTot?` About ${money0(Math.max(0,bTot-bSp)/daysLeft)} a day left for budgeted categories over ${daysLeft} days.`:"")+(bSp>bTot?" Overspending comes out of the $878 a month planned for the emergency fund and debts.":"");
+  const perDay=Array.from({length:dim},()=>0);rows.forEach(r=>{const d=Number(String(r.day).slice(8));if(d>=1&&d<=dim)perDay[d-1]+=(+r.amt||0)});
+  const mx=Math.max(1,...perDay);
+  $("days").innerHTML=perDay.map((v,i)=>`<div class="${isNow&&i+1===dayNum?"t":""}" style="height:${(v/mx*100).toFixed(1)}%" title="${i+1}: ${money(v)}"></div>`).join("");
+  $("dlEnd").textContent=dim+"th";
+  const byCard={};rows.forEach(r=>{const k=r.card||"none";byCard[k]=(byCard[k]||0)+(+r.amt||0)});
+  const cm=Math.max(1,...Object.values(byCard));
+  $("cards").innerHTML=CARDS.filter(c=>byCard[c[0]]).map(c=>`<li><span>${esc(c[1])}</span><span class="track"><i class="${c[2]?"over":""}" style="width:${(byCard[c[0]]/cm*100).toFixed(1)}%"></i></span><span class="num">${money0(byCard[c[0]])}</span></li>`).join("")||`<li class="note">No card data yet.</li>`;
+  const byP={};rows.forEach(r=>{const k=r.who||"—";byP[k]=(byP[k]||0)+(+r.amt||0)});
+  const pm=Math.max(1,...Object.values(byP));
+  $("people").innerHTML=Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<li><span>${esc(k)}</span><span class="track"><i style="width:${(v/pm*100).toFixed(1)}%"></i></span><span class="num">${money0(v)}</span></li>`).join("")||`<li class="note">Nothing logged yet.</li>`;
+}
+
+async function setKey(key,value){const {error}=await db.from("spendlog_settings").upsert({key,value});if(error)throw error}
+async function savePaid(){try{await setKey("paid-"+month,{paid})}catch(e){toast("Couldn't save. Check your connection.")}}
+async function saveBills(){try{await setKey("bills",{bills})}catch(e){toast("Couldn't save the bill list.")}}
+
+function onChange(e){
+  const c=e.target.closest("[data-chk]");if(c){const id=c.dataset.chk,b=bills.find(x=>x.id===id);
+    if(c.checked){const inp=document.querySelector(`[data-amt="${CSS.escape(id)}"]`);paid[id]={d:today,a:inp?Math.round(parseFloat(inp.value)*100)/100||b.a:b.a}}else delete paid[id];
+    render();savePaid();return}
+  const a=e.target.closest("[data-amt]");if(a){const id=a.dataset.amt,v=Math.round(parseFloat(a.value)*100)/100;if(!(v>=0))return;
+    if(paid[id]){paid[id].a=v;savePaid()}else{const b=bills.find(x=>x.id===id);if(b){b.a=v;saveBills()}}render()}
+}
+$("b1").addEventListener("change",onChange);$("b2").addEventListener("change",onChange);
+function onRm(e){const b=e.target.closest("[data-rm]");if(!b)return;const id=b.dataset.rm,bill=bills.find(x=>x.id===id);if(!bill)return;
+  bills=bills.filter(x=>x.id!==id);render();saveBills();toast(`Removed ${bill.n} from the list`)}
+$("b1").addEventListener("click",onRm);$("b2").addEventListener("click",onRm);
+$("addf").addEventListener("submit",e=>{e.preventDefault();const n=$("an").value.trim(),a=Math.round(parseFloat($("aa").value)*100)/100;if(!n||!(a>=0))return;
+  bills.push({id:"b"+Date.now().toString(36),n,a,h:Number($("ah").value)});$("an").value="";$("aa").value="";render();saveBills()});
+
+let loading=false;
+async function load(){
+  if(!db)return;render();
+  if(loading)return;loading=true;
+  try{
+    const [s,set]=await Promise.all([
+      db.from("spendlog_spends").select("*").eq("month",month),
+      db.from("spendlog_settings").select("key,value").in("key",["budget","bills","paid-"+month])
+    ]);
+    if(s.error||set.error)throw s.error||set.error;
+    rows=s.data;paid={};
+    set.data.forEach(r=>{
+      if(r.key==="budget"){const b=(r.value||{}).b||{};CATS.forEach(c=>{if(typeof b[c[0]]==="number")bud[c[0]]=b[c[0]]})}
+      if(r.key==="bills"&&Array.isArray((r.value||{}).bills))bills=r.value.bills;
+      if(r.key==="paid-"+month)paid=(r.value||{}).paid||{};
+    });
+    $("conn").textContent="Synced";
+  }catch(e){$("conn").textContent="Couldn't load. Check your connection."}
+  finally{loading=false;render()}
+}
+function unlock(){document.body.classList.remove("locked")}
+async function start(){
+  await load();
+  db.channel("spendlog-manager").on("postgres_changes",{event:"*",schema:"public",table:"spendlog_spends"},()=>load())
+    .on("postgres_changes",{event:"*",schema:"public",table:"spendlog_settings"},()=>load()).subscribe();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+}
+$("relock").addEventListener("click",async()=>{if(db){await db.auth.signOut();document.body.classList.add("locked");$("pin").value="";$("pin").focus()}});
+$("lf").addEventListener("submit",async e=>{
+  e.preventDefault();const p=$("pin").value;
+  if(!/^[0-9]{4}$/.test(p)){$("lm").textContent="Enter 4 digits.";return}
+  if(!db){$("lm").textContent="Not set up yet.";return}
+  $("lgo").disabled=true;$("lm").textContent="Checking…";
+  const {error}=await db.auth.signInWithPassword({email:CFG.sharedEmail,password:(CFG.passwordPrefix||"")+p});
+  $("lgo").disabled=false;
+  if(error){$("lm").textContent=/rate|many/i.test(error.message)?"Too many tries. Wait a few minutes.":"That code isn't right.";$("pin").value="";return}
+  $("lm").textContent="";unlock();start();
+});
+render();
+(async()=>{
+  if(!window.supabase||!CFG.url||!CFG.anonKey){$("conn").textContent="Not set up yet";return}
+  db=window.supabase.createClient(CFG.url,CFG.anonKey);
+  const {data}=await db.auth.getSession();
+  if(data&&data.session){unlock();start()}else{$("conn").textContent="Locked";$("pin").focus()}
+})();
+}
+</script>
+</body>
+</html>

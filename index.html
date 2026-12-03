@@ -87,7 +87,7 @@ body.locked #lock{display:grid}
 <script src="config.js"></script>
 </head>
 <body class="locked">
-<header class="strip"><h1>Ben &amp; Nat · Spending log</h1><span><span id="conn">Connecting…</span> <button class="lk" id="relock" type="button">Lock</button></span></header>
+<header class="strip"><h1>Ben &amp; Nat · Spending log</h1><span><a href="manager.html" style="color:#fff;font-size:14px">Manager</a> &nbsp;<span id="conn">Connecting…</span> <button class="lk" id="relock" type="button">Lock</button></span></header>
 <div id="lock"><form class="panel" id="lf"><h2 id="lt">Enter your code</h2><p class="note" id="ld">The 4-digit code you and Nat share. Each phone stays signed in after the first time.</p><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="4-digit code"><button class="go" type="submit" id="lgo">Unlock</button><div class="msg" id="lm" aria-live="polite"></div></form></div>
 <main>
 <section class="top">
