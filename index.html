@@ -64,7 +64,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.num,th.num{text-align:right}
-.del{min-width:44px;min-height:36px;border:1px solid var(--line);background:transparent;border-radius:4px;cursor:pointer;color:var(--mut)}
+.recent{list-style:none;margin:0;padding:0}.recent li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.recent small{display:block;color:var(--mut);font-size:13px}
+.del{min-width:64px;min-height:40px;font-size:14px;border:1px solid var(--line);background:transparent;border-radius:4px;cursor:pointer;color:var(--mut)}
 .empty{color:var(--mut);padding:10px 0}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
@@ -74,7 +75,8 @@ body.locked main{visibility:hidden}
 #lock{position:fixed;inset:56px 0 0 0;display:none;place-items:center;padding:20px;z-index:4;background:var(--bg)}
 body.locked #lock{display:grid}
 #lock .panel{width:min(360px,100%);text-align:center}
-#pin{font:600 34px "Space Grotesk";letter-spacing:.4em;text-align:center;min-height:60px}
+#pin{display:block;width:100%;max-width:100%;font:600 30px "Space Grotesk";letter-spacing:.25em;text-align:center;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+#lock .panel{overflow:hidden}
 .lk{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:4px;min-height:36px;padding:4px 10px;cursor:pointer;font-size:14px}
 .note{font-size:14px;color:var(--mut);margin:10px 0 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
@@ -108,6 +110,8 @@ body.locked #lock{display:grid}
     </div>
     <button class="go" id="save" type="submit" disabled>Add purchase</button>
     <div class="msg" id="msg" aria-live="polite"></div>
+    <h2 style="margin-top:18px;font-size:16px">Recent purchases</h2>
+    <ul class="recent" id="recent"></ul>
   </form>
 
   <section class="panel" aria-labelledby="rh">
@@ -215,6 +219,9 @@ function render(){
   $("wkL").textContent=`This week (${nice(weekStart).replace(/^\w+, /,"")} – ${nice(weekEnd).replace(/^\w+, /,"")})`;
   $("wkN").textContent=wBud>0?`${money0(wBudSpent)} of about ${money0(wBud)} weekly share of your budgeted categories${wBudSpent>wBud?" · over":` · ${money0(wBud-wBudSpent)} left`}`:"";
   $("sofar").textContent=month===today.slice(0,7)?money(tTot):"—";
+  const seen=new Set(),all=[];[...rows,...weekRows].forEach(r=>{if(!seen.has(r.id)){seen.add(r.id);all.push(r)}});
+  const rec=all.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6);
+  $("recent").innerHTML=rec.length?rec.map(r=>`<li><span>${esc(NAME[r.cat]||r.cat)}${r.note?" · "+esc(r.note):""}<small>${esc(nice(String(r.day)))} · ${esc(r.who||"")}${r.card?" · "+esc(CARDN[r.card]||""):""}</small></span><span class="num">${money(+r.amt||0)}</span><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></li>`).join(""):`<li class="empty" style="display:block">Nothing logged yet.</li>`;
   $("rh").textContent=(viewDay===today?"Today · ":"")+nice(viewDay);
   $("dayTot").textContent=money(tot);
   $("daySub").textContent=day.length?`${day.length} purchase${day.length>1?"s":""} · `+byWho.map(([p,v])=>`${p} ${money(v)}`).join(" · "):"No purchases logged for this day.";
@@ -248,7 +255,7 @@ function render(){
   $("planNote").textContent=(left<0?`You're ${money0(-left)} over the variable budget. That comes out of the $878 a month planned for the emergency fund and debt payoff.`:`Staying inside these limits keeps the full $878 a month going to the emergency fund and debt payoff.`)+(unb>0?` Also ${money0(unb)} on categories with no budget line.`:"");
 
   $("eh").textContent="Purchases · "+nice(viewDay);
-  $("list").innerHTML=day.length?`<table class="stack"><thead><tr><th>Time</th><th>Category</th><th>Label</th><th>Card</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody>`+day.map(r=>`<tr><td>${r.ts?new Date(r.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}</td><td>${esc(NAME[r.cat]||r.cat)}</td><td>${esc(r.note||"")}</td><td>${esc(CARDN[r.card]||"")}</td><td>${esc(r.who||"")}</td><td class="num">${money(+r.amt||0)}</td><td><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Delete">✕</button></td></tr>`).join("")+`</tbody></table>`:`<div class="empty">Nothing logged for ${esc(nice(viewDay))}.</div>`;
+  $("list").innerHTML=day.length?`<table class="stack"><thead><tr><th>Time</th><th>Category</th><th>Label</th><th>Card</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody>`+day.map(r=>`<tr><td>${r.ts?new Date(r.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}</td><td>${esc(NAME[r.cat]||r.cat)}</td><td>${esc(r.note||"")}</td><td>${esc(CARDN[r.card]||"")}</td><td>${esc(r.who||"")}</td><td class="num">${money(+r.amt||0)}</td><td><button class="del" type="button" data-del="${esc(r.id)}" aria-label="Remove purchase">Remove</button></td></tr>`).join("")+`</tbody></table>`:`<div class="empty">Nothing logged for ${esc(nice(viewDay))}.</div>`;
 
   $("rep").value=[`Spending report · ${nice(viewDay)}`,`Total: ${money(tot)} (`+byWho.map(([p,v])=>`${p} ${money(v)}`).join(", ")+")",...catList.map(([k,v])=>`- ${NAME[k]||k}: ${money(v)}`),...day.map(r=>`  · ${money(+r.amt||0)} ${NAME[r.cat]||r.cat}${r.note?" – "+r.note:""} (${r.who}${r.card?", "+(CARDN[r.card]||""):""})`),...(cardList.length?["By card: "+cardList.map(([k,v])=>`${CARDN[k]||"Not set"} ${money(v)}`).join(", ")]:[]),`Month so far: ${money0(budSpent)} of ${money0(budTot)} budget, ${left<0?money0(-left)+" over":money0(left)+" left"}${isNow?`, about ${money0(Math.max(0,left)/Math.max(1,daysLeft))}/day for ${daysLeft} days`:""}.`].join("\n");
 }
@@ -303,13 +310,14 @@ $("f").addEventListener("submit",async e=>{
   }finally{$("save").disabled=false}
 });
 
-$("list").addEventListener("click",async e=>{
+async function onDel(e){
   const b=e.target.closest("[data-del]");if(!b||!db)return;
-  const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
+  const r=rows.find(x=>x.id===b.dataset.del)||weekRows.find(x=>x.id===b.dataset.del);if(!r)return;
   b.disabled=true;
-  try{const {id,...body}=r;lastDel={id,body};await api.del(id);toast(`Deleted ${money(+r.amt||0)} ${NAME[r.cat]||""}`,true)}
-  catch(err){b.disabled=false;toast("Couldn't delete that one.")}
-});
+  try{const {id,...body}=r;lastDel={id,body};await api.del(id);toast(`Removed ${money(+r.amt||0)} ${NAME[r.cat]||""}`,true)}
+  catch(err){b.disabled=false;toast("Couldn't remove that one.")}
+}
+$("list").addEventListener("click",onDel);$("recent").addEventListener("click",onDel);
 $("undo").addEventListener("click",async()=>{
   if(!lastDel||!db)return;const x=lastDel;lastDel=null;
   try{await api.restore(x.id,x.body);toast("Restored.")}catch(err){toast("Couldn't restore.")}
