@@ -103,6 +103,7 @@ body.locked #lock{display:grid}
     <div class="note" id="wkN" style="margin-top:4px"></div>
     <label>Category</label>
     <div class="chips" id="cats" role="group" aria-label="Category"></div>
+    <div id="newcat" hidden style="margin-top:8px"><div style="display:flex;gap:8px"><input id="ncName" type="text" maxlength="30" placeholder="New category name" aria-label="New category name"><button class="btn" id="ncSave" type="button">Save</button></div><button class="cancel" id="ncCancel" type="button" style="margin-top:6px">Cancel</button><div class="msg" id="ncMsg"></div></div>
     <label for="note">Label or note</label>
     <input id="note" type="text" maxlength="80" placeholder="e.g. Publix, Chick-fil-A, Shell">
     <label>Card used</label>
@@ -167,8 +168,9 @@ body.locked #lock{display:grid}
 
 <script>
 {
-const CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
-const NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const BASE_CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
+let CATS=BASE_CATS.slice(),NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),customCats=[];
+function setCustom(list){customCats=Array.isArray(list)?list.filter(c=>c&&c.k&&c.n):[];CATS=BASE_CATS.concat(customCats.map(c=>[c.k,c.n,0]));NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));customCats.forEach(c=>{if(typeof bud!=="undefined"&&!(c.k in bud))bud[c.k]=0})}
 const PEOPLE=["Ben","Nat"];
 const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["discover","Discover",1],["cash","Cash",0]];
 const CARDN=Object.fromEntries(CARDS.map(c=>[c[0],c[1]]));const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
@@ -189,12 +191,29 @@ let cat="groceries",card=store("spend-card")||"publix-debit",who=store("spend-wh
 
 $("day").value=today;$("view").value=today;
 function chips(){
-  $("cats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${c[0]===cat}">${esc(c[1])}</button>`).join("");
+  $("cats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${esc(c[0])}" aria-pressed="${c[0]===cat}">${esc(c[1])}</button>`).join("")+`<button type="button" class="chip" data-new="1">+ New category</button>`;
   $("cards").innerHTML=CARDS.map(c=>`<button type="button" class="chip" data-k="${c[0]}" aria-pressed="${c[0]===card}">${esc(c[1])}${c[2]?" ·&nbsp;credit":""}</button>`).join("");
   $("who").innerHTML=PEOPLE.map(p=>`<button type="button" class="chip" data-w="${p}" aria-pressed="${p===who}">${p}</button>`).join("");
 }
 chips();
-$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;chips()}});
+$("cats").addEventListener("click",e=>{if(e.target.closest("[data-new]")){$("newcat").hidden=false;$("ncName").focus();return}const b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;chips()}});
+async function addCategory(){
+  const n=$("ncName").value.trim().slice(0,30);
+  if(!n){$("ncMsg").textContent="Type a name first.";return}
+  const hit=CATS.find(c=>c[1].toLowerCase()===n.toLowerCase());
+  if(hit){cat=hit[0];chips();$("newcat").hidden=true;$("ncName").value="";$("ncMsg").textContent="";return}
+  if(!db){$("ncMsg").textContent="Unlock the log first.";return}
+  const k="c-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,20)+"-"+Date.now().toString(36).slice(-4);
+  const next=customCats.concat([{k,n}]);
+  $("ncSave").disabled=true;
+  try{const {error}=await db.from("spendlog_settings").upsert({key:"cats",value:{list:next}});if(error)throw error;
+    setCustom(next);cat=k;chips();budForm();render();$("newcat").hidden=true;$("ncName").value="";$("ncMsg").textContent="";$("msg").textContent=`Saved new category “${n}”.`}
+  catch(err){$("ncMsg").textContent="Couldn't save the category. Try again."}
+  finally{$("ncSave").disabled=false}
+}
+$("ncSave").addEventListener("click",addCategory);
+$("ncName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCategory()}});
+$("ncCancel").addEventListener("click",()=>{$("newcat").hidden=true;$("ncName").value="";$("ncMsg").textContent=""});
 $("cards").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){card=b.dataset.k;store("spend-card",card);chips()}});
 $("who").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){who=b.dataset.w;store("spend-who",who);chips()}});
 
@@ -359,11 +378,12 @@ const CFG=window.SPEND_CONFIG||{};
 function unlock(){document.body.classList.remove("locked");$("amt").focus()}
 async function start(){
   $("save").disabled=false;
-  const st=await db.from("spendlog_settings").select("value").eq("key","budget").maybeSingle();
-  if(st.data)applyBudget(st.data.value);
+  const st=await db.from("spendlog_settings").select("key,value").in("key",["budget","cats"]);
+  (st.data||[]).forEach(r=>{if(r.key==="cats"){setCustom((r.value||{}).list);chips();budForm()}});
+  (st.data||[]).forEach(r=>{if(r.key==="budget")applyBudget(r.value)});
   await load();
   db.channel("spendlog-live").on("postgres_changes",{event:"*",schema:"public",table:"spendlog_spends"},()=>load())
-    .on("postgres_changes",{event:"*",schema:"public",table:"spendlog_settings"},p=>{if(p.new&&p.new.key==="budget")applyBudget(p.new.value)}).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"spendlog_settings"},p=>{if(p.new&&p.new.key==="budget")applyBudget(p.new.value);if(p.new&&p.new.key==="cats"){setCustom((p.new.value||{}).list);chips();budForm();render()}}).subscribe();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
 $("relock").addEventListener("click",async()=>{if(db){await db.auth.signOut();document.body.classList.add("locked");$("pin").value="";$("pin").focus()}});

@@ -116,8 +116,8 @@ const money=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFract
 const money0=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("en-US");
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=ymd(new Date());
-const CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
-const NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+let CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
+let NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));const BASE_N=CATS.length;
 const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["discover","Discover",1],["cash","Cash",0]];
 const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
 const DEFAULT_BILLS=[
@@ -195,10 +195,12 @@ async function load(){
   try{
     const [s,set]=await Promise.all([
       db.from("spendlog_spends").select("*").eq("month",month),
-      db.from("spendlog_settings").select("key,value").in("key",["budget","bills","paid-"+month])
+      db.from("spendlog_settings").select("key,value").in("key",["budget","bills","cats","paid-"+month])
     ]);
     if(s.error||set.error)throw s.error||set.error;
     rows=s.data;paid={};
+    const cr=set.data.find(r=>r.key==="cats");
+    if(cr&&Array.isArray((cr.value||{}).list)){CATS=CATS.slice(0,BASE_N).concat(cr.value.list.filter(c=>c&&c.k&&c.n).map(c=>[c.k,c.n,0]));NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));CATS.forEach(c=>{if(!(c[0] in bud))bud[c[0]]=0})}
     set.data.forEach(r=>{
       if(r.key==="budget"){const b=(r.value||{}).b||{};CATS.forEach(c=>{if(typeof b[c[0]]==="number")bud[c[0]]=b[c[0]]})}
       if(r.key==="bills"&&Array.isArray((r.value||{}).bills))bills=r.value.bills;
