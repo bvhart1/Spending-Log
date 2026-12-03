@@ -172,7 +172,7 @@ const BASE_CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96]
 let CATS=BASE_CATS.slice(),NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),customCats=[];
 function setCustom(list){customCats=Array.isArray(list)?list.filter(c=>c&&c.k&&c.n):[];CATS=BASE_CATS.concat(customCats.map(c=>[c.k,c.n,0]));NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));customCats.forEach(c=>{if(typeof bud!=="undefined"&&!(c.k in bud))bud[c.k]=0})}
 const PEOPLE=["Ben","Nat"];
-const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["truist","Truist",0],["discover","Discover",1],["cash","Cash",0]];
+const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["truist-debit","Truist Debit",0],["discover","Discover",1],["cash","Cash",0]];
 const CARDN=Object.fromEntries(CARDS.map(c=>[c[0],c[1]]));const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

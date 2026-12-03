@@ -118,7 +118,7 @@ const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const today=ymd(new Date());
 let CATS=[["groceries","Groceries",769.12],["eating","Eating out",231.96],["gas","Gas",40],["leisure","Leisure",0],["travel","Travel",0],["household","Household",0],["kids","Kids & daycare",0],["medical","Medical",0],["bills","Bills & subscriptions",0],["car","Car",0],["gifts","Gifts",0],["other","Other",0]];
 let NAME=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));const BASE_N=CATS.length;
-const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["truist","Truist",0],["discover","Discover",1],["cash","Cash",0]];
+const CARDS=[["publix-debit","Publix Debit",0],["publix-visa","Publix Visa",1],["apple","Apple Card",1],["spacecoast-debit","Space Coast Debit",0],["ccu-debit","Community CU Debit",0],["truist-debit","Truist Debit",0],["discover","Discover",1],["cash","Cash",0]];
 const CREDIT=new Set(CARDS.filter(c=>c[2]).map(c=>c[0]));
 const DEFAULT_BILLS=[
  {id:"mort1",n:"Mortgage (half)",a:1920.73,h:1},{id:"day1",n:"Daycare (half)",a:680,h:1},{id:"publix",n:"Publix Visa",a:241,h:1},{id:"apple",n:"Apple Card",a:296,h:1},{id:"carins",n:"Car insurance",a:245.49,h:1},{id:"util",n:"Utilities",a:400,h:1},{id:"subs1",n:"Subscriptions",a:43,h:1},
