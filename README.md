@@ -12,7 +12,7 @@ This uses your **existing** Supabase project. Everything lives in two tables nam
    - Check "Auto confirm user".
 2. **Create the tables:** open `supabase-setup.sql`, replace all 4 copies of `ourlog@example.com` with the email from step 1, then paste it into SQL Editor → New query and click Run.
 3. **Fill in `config.js`:** from Project Settings → API, copy the Project URL and the `anon` public key, and add the email from step 1. Commit the change.
-4. **Turn on GitHub Pages:** in this repo, Settings → Pages → Source: "Deploy from a branch" → `main`, folder `/ (root)` → Save. After a minute the site will be at `https://bvhart1.github.io/spending-log/`.
+4. **Turn on GitHub Pages:** in this repo, Settings → Pages → Source: "Deploy from a branch" → `main`, folder `/ (root)` → Save. After a minute the site will be at `https://bvhart1.github.io/Spending-Log/`.
 5. Open the site on both phones, enter the 4-digit code, and use "Add to Home Screen" so it opens like an app.
 
 ## How secure is it?
